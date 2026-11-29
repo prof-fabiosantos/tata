@@ -15,7 +15,7 @@
     "7d": 168,
     "30d": 720
   },
-  "busca_horas": 48,
+  "busca_horas": 72,
   "h3": {
     "resolucoes": [
       5,
@@ -61,7 +61,8 @@
         "VIIRS_SNPP_NRT",
         "VIIRS_NOAA20_NRT",
         "VIIRS_NOAA21_NRT"
-      ]
+      ],
+      "dias": 3
     }
   },
   "risco": {
@@ -120,5 +121,7 @@
         "min": 4
       }
     ]
-  }
+  },
+  "armazem_dias": 5,
+  "_busca": "busca_horas: janela de busca do Sentinel-3 (o NT chega ~33 h depois). firms.dias: dias UTC consultados no FIRMS (hoje e os anteriores). armazem_dias: dias de detecções brutas guardados em dados/deteccoes."
 }

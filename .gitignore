@@ -5,3 +5,4 @@ __pycache__/
 .pytest_cache/
 .vercel/
 .claude/settings.local.json
+dados/deteccoes/
