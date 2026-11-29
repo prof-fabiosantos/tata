@@ -127,3 +127,23 @@ footer .wrap{padding-block:22px 34px;color:var(--muted);font-size:12.5px;border-
 .rodape .rod-id strong{font-family:var(--f-display);font-size:16px;color:var(--ink)}
 .rodape .rod-autor{color:var(--ink)}
 .rodape .rod-fontes{grid-column:1/-1;margin:8px 0 0}
+
+/* agente (mesmo desenho do Mirá) */
+.chat{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+@media (max-width:880px){.chat{grid-template-columns:1fr}}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer;color:var(--ink);min-height:32px}
+.chip:hover{border-color:var(--accent)}
+.msgs{display:flex;flex-direction:column;gap:10px;max-height:520px;overflow-y:auto;margin:10px 0;padding-right:4px}
+.msg{padding:10px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;min-width:0;font-size:14.5px}
+.msg.eu{align-self:flex-end;background:var(--accent);color:var(--accent-ink)}
+.msg.agente{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.msg .meta{display:block;margin-top:6px;font-family:var(--f-data);font-size:10.5px;color:var(--muted);white-space:normal}
+.msg .acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;white-space:normal}
+.ask{display:flex;gap:8px}
+.ask input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.note{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.trail{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;font-size:13px}
+.trail li{border-left:3px solid var(--line);padding:2px 0 2px 10px;min-width:0;overflow-wrap:anywhere}
+.trail li.ok{border-color:var(--ok)} .trail li.fix{border-color:var(--warn)} .trail li.stop{border-color:var(--erro)}
+.trail b{display:block;font-family:var(--f-data);font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:500}

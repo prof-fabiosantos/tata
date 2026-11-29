@@ -18,7 +18,7 @@
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#1d1714"/><path d="M20 5c2 5 9 8.5 9 16.5a9 9 0 0 1-18 0c0-4.5 2.4-7 4.6-9 0 3.2 1.1 5.4 3.4 5.6C18 13 19 8.6 20 5z" fill="#e2773a"/><path d="M20.2 19.5c1.6 2 4.3 3.8 4.3 7a4.5 4.5 0 0 1-9 0c0-2.2 1.5-3.3 2.2-4.4.3 1.3 1.1 2.2 2.1 2.2-.4-1.9-.3-3.2.4-4.8z" fill="#f4c46a"/></svg>
     <span class="brand-txt"><span class="brand-linha"><span class="brand-nome">Tatá</span><span class="brand-lema">Focos de calor na Amazônia</span></span><small>fogo em tupi · Amazônia Legal</small></span>
   </a>
-  <nav><a href="#mapa-sec">Mapa</a><a href="#municipios">Municípios</a><a href="sobre.html">Sobre</a><a class="nav-ext" href="https://pytu.ia.br/" target="_blank" rel="noopener" title="Pytu: qualidade do ar e fogo no Amazonas">Pytu ↗</a><a class="nav-ext" href="https://akub-alpha.vercel.app/" target="_blank" rel="noopener" title="Akub: calor urbano em Manaus">Akub ↗</a><a class="nav-ext" href="https://mira.eco.br/" target="_blank" rel="noopener" title="Mirá: onde plantar árvores em Manaus">Mirá ↗</a></nav>
+  <nav><a href="#mapa-sec">Mapa</a><a href="#agente">Agente</a><a href="#municipios">Municípios</a><a href="sobre.html">Sobre</a><a class="nav-ext" href="https://pytu.ia.br/" target="_blank" rel="noopener" title="Pytu: qualidade do ar e fogo no Amazonas">Pytu ↗</a><a class="nav-ext" href="https://akub-alpha.vercel.app/" target="_blank" rel="noopener" title="Akub: calor urbano em Manaus">Akub ↗</a><a class="nav-ext" href="https://mira.eco.br/" target="_blank" rel="noopener" title="Mirá: onde plantar árvores em Manaus">Mirá ↗</a></nav>
 </div></header>
 
 <main>
@@ -64,6 +64,26 @@
   </div>
 </div></section>
 
+<section id="agente"><div class="wrap"><div class="panel chat">
+  <div>
+    <h2>Pergunte ao Tatá</h2>
+    <p class="sub">Pergunte sobre um município, um ponto, a área selecionada no mapa ou a tendência. O agente responde só com os dados do Tatá e diz de qual satélite e de que horário eles vêm.</p>
+    <div class="chips" id="chips"></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <form class="ask" id="askForm">
+      <label for="q" hidden>Pergunta</label>
+      <input id="q" autocomplete="off" maxlength="600" placeholder="Ex.: Quantos focos houve em Lábrea esta semana?">
+      <button class="btn prim" type="submit" id="askBtn">Perguntar</button>
+    </form>
+    <p class="note" id="agStatus">Conectando ao agente…</p>
+  </div>
+  <div>
+    <h2>Como o agente decidiu</h2>
+    <p class="sub">O Jev interpreta a pergunta, o código consulta os dados, o Gemini só redige com eles e o servidor confere cada número.</p>
+    <ul class="trail" id="trail"><li>Faça uma pergunta para ver as decisões.</li></ul>
+  </div>
+</div></div></section>
+
 <section id="municipios"><div class="wrap">
   <div class="panel">
     <h2>Municípios com mais focos</h2>
@@ -88,6 +108,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
 <script src="app.js"></script>
+<script src="agente.js"></script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>

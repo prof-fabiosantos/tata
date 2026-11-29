@@ -40,7 +40,21 @@ def _norm(s: str) -> str:
 
 
 # Regras por pergunta: (opção, expressão regular). A primeira que casar vence.
-REGRAS: dict[str, list[tuple[str, str]]] = {}
+REGRAS: dict[str, list[tuple[str, str]]] = {
+    "intencao": [
+        ("tendencia", r"aument|diminu|tendenc|semana passada|semana anterior|piorando|melhorando"),
+        ("como_funciona", r"como funciona|o que e (um )?foco|metodolog|limitac|de onde vem|quais satelites|com que frequencia"),
+        ("explicar_area", r"esta area|essa area|area selecionada|este hexagono|esse hexagono|por que .*(faixa|critic)"),
+        ("focos_perto", r"perto|proxim|ao redor|raio|-?\d{1,2}[.,]\d+\s*[,; ]\s*-?\d{1,3}[.,]\d+"),
+        ("areas_criticas", r"critic|pior|mais grave|atencao alta|onde (esta|tem|ha) mais|quais municipios"),
+        ("focos_municipio", r"foco|queimad|fogo|incendio|situacao|quantos"),
+    ],
+    "janela": [
+        ("7d", r"semana|7 dias|sete dias"),
+        ("30d", r"\bmes\b|30 dias|trinta dias"),
+        ("24h", r"hoje|agora|24 ?h|ontem|ultimas horas"),
+    ],
+}
 
 
 def _simular(state, questions):

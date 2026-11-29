@@ -304,6 +304,9 @@
     else $("#ficha").innerHTML = `<p class="vazio">Esta área não tem focos nas ${esc(JANELA_TXT[st.janela])}.</p>`;
   }
 
+  // Contexto que o agente envia junto com a pergunta
+  window.tataApp = { contexto: () => ({ hexagono: st.sel ? st.sel.h3 : null, janela: st.janela, uf: st.uf || null }) };
+
   document.addEventListener("DOMContentLoaded", () => iniciar().catch((e) => {
     console.error(e);
     $("#estado").innerHTML = "<span><b>Não foi possível carregar os dados agora.</b> Tente de novo em alguns minutos.</span>";
