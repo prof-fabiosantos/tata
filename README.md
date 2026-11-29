@@ -36,11 +36,13 @@ O Tatá mostra onde os satélites detectaram focos de calor na Amazônia Legal n
 | Focos (complemento) | **VIIRS** S-NPP, NOAA-20 e NOAA-21 (375 m), produto NRT | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/), API de área com `FIRMS_MAP_KEY` | dados abertos da NASA, com citação |
 | Desmatamento recente | Alertas **DETER** (INPE), camada `deter-amz:deter_amz` | WFS do [TerraBrasilis](https://terrabrasilis.dpi.inpe.br/) | [CC BY-SA 4.0](https://www.terrabrasilis.dpi.inpe.br/?p=1216) |
 | Unidades de conservação | **CNUC/MMA**, polígonos 2025_08 | [dados.mma.gov.br](https://dados.mma.gov.br/dataset/unidadesdeconservacao) | CC BY |
-| Terras indígenas | **FUNAI** | [página de geoprocessamento](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas) (baixado à mão; ver §8) | dados abertos da FUNAI, com citação (licença específica a confirmar) |
+| Terras indígenas | **FUNAI**, Coordenação de Geoprocessamento: camada `tis_poligonais` (667 TIs no Brasil, 411 na Amazônia Legal; baixada em 29/11/2026; atualização mensal) | [página de geoprocessamento](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas), “Terras Indígenas no Brasil (shp)”, baixado à mão (ver §8) | a página permite reproduzir “desde que citada a fonte”; o rodapé do portal indica CC BY-ND 3.0 (ver abaixo) |
 | Municípios, estados e limite | **IBGE**, Amazônia Legal 2024 + API de localidades | [geoftp do IBGE](https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/amazonia_legal/2024/) | uso livre com citação |
 | Mapa de fundo | © colaboradores do OpenStreetMap | tiles OSM | ODbL |
 
 Por ser CC BY-SA, o que o Tatá publica derivado do DETER (pontos e marcações por área) segue a mesma licença.
+
+**Terras indígenas:** a seção de geoprocessamento da FUNAI diz que o conteúdo “poderá ser reproduzido desde que citada a fonte”, mas o rodapé genérico do portal gov.br/funai indica CC BY-ND 3.0 (sem derivações). O Tatá simplifica os polígonos para o mapa e marca as áreas próximas; adotamos a regra específica da seção de dados e citamos a fonte. A confirmação formal com a FUNAI fica pendente.
 
 **Por que dois satélites.** O Sentinel-3 passa por volta das 10h e das 22h (hora local), e o fogo na Amazônia costuma ser mais forte à tarde. O VIIRS passa por volta das 13h30 e da 1h30.
 
@@ -224,7 +226,7 @@ Sem rede e sem chaves. Usam amostras reais em `tests/fixtures/`: dois `FRP_in.nc
 - Os números do Tatá não são os do INPE (Programa Queimadas), que usa outra combinação de satélites e um satélite de referência.
 - Os limiares das faixas são iniciais e não foram calibrados com dados de campo.
 - O agente confere a **presença** de cada número nos fatos, não se ele está no lugar certo (limite herdado do Mirá). O Gemini não é determinístico.
-- Camada de TIs: depende de arquivo baixado à mão da FUNAI.
+- Camada de TIs: arquivo baixado à mão da FUNAI (o GeoServer recusa acesso automatizado); para atualizar, baixe de novo e rode o preparo. As TIs “em estudo” só existem como pontos e ficam de fora das marcações.
 
 ---
 

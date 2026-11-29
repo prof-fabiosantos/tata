@@ -1,5 +1,5 @@
 {
- "gerado_utc": "2026-11-29T17:01:55Z",
+ "gerado_utc": "2026-11-29T18:48:31Z",
  "h3_res": 6,
  "raio_km": 10,
  "celulas": 129325,
@@ -22,9 +22,10 @@
    "quantidade": 478
   },
   "ti": {
-   "fonte": "FUNAI",
-   "indisponivel": true,
-   "motivo": "arquivo da FUNAI ainda não carregado"
+   "fonte": "FUNAI, terras indígenas",
+   "arquivo": "tis_poligonais.zip",
+   "licenca": "dados abertos da FUNAI (citar a fonte)",
+   "quantidade": 411
   }
  }
 }

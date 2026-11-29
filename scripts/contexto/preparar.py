@@ -73,9 +73,10 @@ def baixar(nome: str, url: str) -> Path:
     return destino
 
 
-def ler_dbf_utf8(zip_path: Path, nome_dbf: str, campos: list[str]) -> list[dict]:
-    """Lê os atributos de um DBF dentro do zip, decodificando UTF-8 com substituição só dos bytes
-    inválidos (o CNUC tem campos cortados no meio de um caractere acentuado)."""
+def ler_dbf_utf8(zip_path: Path, nome_dbf: str, campos: list[str], codificacao: str = "utf-8") -> list[dict]:
+    """Lê os atributos de um DBF dentro do zip, decodificando com substituição só dos bytes
+    inválidos (o CNUC tem campos cortados no meio de um caractere acentuado). A biblioteca de leitura
+    erra os acentos desses arquivos, por isso o DBF é lido aqui."""
     with zipfile.ZipFile(zip_path) as z:
         b = z.read(nome_dbf)
     n, tam_cab, tam_reg = struct.unpack("<IHH", b[4:12])
@@ -93,7 +94,7 @@ def ler_dbf_utf8(zip_path: Path, nome_dbf: str, campos: list[str]) -> list[dict]
         p, linha = 1, {}
         for nome, largura in defs:
             if nome in campos:
-                linha[nome] = reg[p:p + largura].decode("utf-8", errors="replace").strip()
+                linha[nome] = reg[p:p + largura].decode(codificacao, errors="replace").strip()
             p += largura
         out.append(linha)
     return out
@@ -112,8 +113,31 @@ def celulas_do_poligono(geom, res=RES) -> set[str]:
     return set(h3.h3shape_to_cells_experimental(forma, res, contain="overlap"))
 
 
+def codificacao_do_zip(z: zipfile.ZipFile, base: str) -> str:
+    """Codificação declarada no .cst (FUNAI) ou no .cpg; UTF-8 se não houver."""
+    for ext in (".cst", ".cpg"):
+        if base + ext in z.namelist():
+            nome = z.read(base + ext).decode("ascii", errors="ignore").strip().lower()
+            return {"iso-8859-1": "latin-1", "88591": "latin-1", "1252": "cp1252"}.get(nome, nome or "utf-8")
+    return "utf-8"
+
+
 def ler_tis(caminho: Path) -> gpd.GeoDataFrame:
-    gdf = gpd.read_file(f"zip://{caminho}" if caminho.suffix == ".zip" else caminho)
+    if caminho.suffix == ".zip":
+        with zipfile.ZipFile(caminho) as z:
+            shp = next(n for n in z.namelist() if n.endswith(".shp"))
+            cod = codificacao_do_zip(z, shp[:-4])
+        campos = [c for opcoes in CAMPOS_TI.values() for c in opcoes]
+        attrs = ler_dbf_utf8(caminho, shp[:-4] + ".dbf", campos, cod)
+        gdf = gpd.read_file(f"zip://{caminho}!{shp}", columns=[])
+        attrs = [a for a in attrs if a is not None]
+        if len(attrs) != len(gdf):
+            raise SystemExit(f"TIs: {len(attrs)} registros no DBF e {len(gdf)} geometrias; não dá para alinhar")
+        for c in sorted({k for a in attrs for k in a}):
+            gdf[c] = [a.get(c) for a in attrs]
+        log(f"TIs: {len(gdf)} polígonos (atributos em {cod})")
+    else:
+        gdf = gpd.read_file(caminho)
     log(f"TIs: {len(gdf)} polígonos; campos: {[c for c in gdf.columns if c != 'geometry']}")
     escolhidos = {}
     for alvo, opcoes in CAMPOS_TI.items():
