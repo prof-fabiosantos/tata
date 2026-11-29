@@ -1,6 +1,10 @@
 """Ingestão do Tatá, de ponta a ponta.
 
-    python -m ingestao.rodar            (precisa de .env com CDSE_USERNAME, CDSE_PASSWORD e FIRMS_MAP_KEY)
+    python -m ingestao.rodar                  (precisa de .env com CDSE_USERNAME, CDSE_PASSWORD e FIRMS_MAP_KEY)
+    python -m ingestao.rodar --retroativo 15  (carga inicial: também os 15 dias anteriores, para a tendência)
+
+Com BLOB_READ_WRITE_TOKEN, o estado vem do Vercel Blob no início e as saídas voltam para lá no fim
+(TATA_BLOB=0 desliga e trabalha só com os arquivos locais).
 
 1. Coleta: Sentinel-3 FRP (CDSE) e VIIRS (FIRMS). Uma fonte que falha não impede a outra.
 2. Armazém: detecções brutas por dia em dados/deteccoes/ (só dentro da Amazônia Legal).
@@ -9,6 +13,7 @@
 4. Contexto (município, TI, UC) e DETER (90 dias); faixas de atenção (regra + Jev).
 5. Saídas em public/data/ e estado.json com a situação de cada fonte.
 """
+import argparse
 import datetime as dt
 import gzip
 import json
@@ -19,7 +24,7 @@ from pathlib import Path
 import h3
 
 from . import agregar_h3 as ag
-from . import armazem, dedup, deter, firms, publicar, risco, sentinel3
+from . import armazem, blob, dedup, deter, firms, publicar, risco, sentinel3
 from .comum import CACHE, DADOS, RAIZ, agora_utc, config, iso, log
 from .contexto import Contexto
 
@@ -39,13 +44,23 @@ def gravar_json(caminho: Path, obj, indent=None):
     return True
 
 
-def coletar_firms(cfg, hoje):
+def coletar_firms(cfg, hoje, retroativo=0):
     f = cfg["fontes"]["firms"]
     if not f["ativo"]:
         return [], set(), {"status": "desativada"}
-    focos, sit = firms.coletar(os.getenv("FIRMS_MAP_KEY", ""), f["produtos"], cfg["recorte"]["bbox"], f["dias"])
+    chave, bbox = os.getenv("FIRMS_MAP_KEY", ""), cfg["recorte"]["bbox"]
+    focos, sit = firms.coletar(chave, f["produtos"], bbox, f["dias"])
     datas = [(hoje - dt.timedelta(days=i)).isoformat() for i in range(f["dias"])]
     renovadas = {f"FIRMS:{p}:{d}" for p, s in sit.items() if s["status"] == "ok" for d in datas}
+    # carga retroativa: blocos de até 5 dias, do mais antigo até o dia anterior à consulta normal
+    inicio, fim = hoje - dt.timedelta(days=retroativo), hoje - dt.timedelta(days=f["dias"] - 1)
+    while retroativo and inicio < fim:
+        n = min(firms.MAX_DIAS, (fim - inicio).days)
+        lote, sit_r = firms.coletar(chave, f["produtos"], bbox, n, data=inicio.isoformat())
+        focos += lote
+        bloco = [(inicio + dt.timedelta(days=i)).isoformat() for i in range(n)]
+        renovadas |= {f"FIRMS:{p}:{d}" for p, s in sit_r.items() if s["status"] == "ok" for d in bloco}
+        inicio += dt.timedelta(days=n)
     for x in focos:
         x["origem"] = f"FIRMS:{PRODUTO_DO_SATELITE[x['satelite']]}:{x['datahora_utc'][:10]}"
     ok = [p for p, s in sit.items() if s["status"] == "ok"]
@@ -56,13 +71,14 @@ def coletar_firms(cfg, hoje):
                               "erro": "; ".join(f"{p}: {s['erro']}" for p, s in sit.items() if s["status"] != "ok") or None}
 
 
-def coletar_s3(cfg, agora):
+def coletar_s3(cfg, agora, retroativo=0):
     f = cfg["fontes"]["sentinel3"]
     if not f["ativo"]:
         return [], set(), {"status": "desativada"}
+    horas = max(cfg["busca_horas"], 24 * (retroativo + 1))
     try:
         focos, renovadas, sit = sentinel3.coletar(
-            cfg["recorte"]["bbox"], agora - dt.timedelta(hours=cfg["busca_horas"]), agora, f["timeliness"],
+            cfg["recorte"]["bbox"], agora - dt.timedelta(hours=horas), agora, f["timeliness"],
             os.getenv("CDSE_USERNAME", ""), os.getenv("CDSE_PASSWORD", ""), CACHE / "frp")
     except Exception as e:
         log(f"Sentinel-3: FALHA ({str(e)[:160]})")
@@ -93,6 +109,9 @@ def coletar_deter(cfg, hoje, ctx):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Ingestão do Tatá")
+    ap.add_argument("--retroativo", type=int, default=0, help="também busca os N dias anteriores (carga inicial)")
+    args = ap.parse_args()
     try:
         from dotenv import load_dotenv
         load_dotenv(RAIZ / ".env")
@@ -100,12 +119,16 @@ def main():
         pass
     cfg, agora = config(), agora_utc()
     hoje = agora.date()
-    log(f"Ingestão iniciada {iso(agora)}")
+    log(f"Ingestão iniciada {iso(agora)}{f' com {args.retroativo} dias retroativos' if args.retroativo else ''}")
+    usar_blob = blob.ativo()
+    baixados = blob.baixar_estado() if usar_blob else {}
+    if not usar_blob:
+        log("Blob desligado (sem BLOB_READ_WRITE_TOKEN ou TATA_BLOB=0): só arquivos locais")
     ctx = Contexto()
 
     # 1. Coleta
-    fs, ren_f, st_firms = coletar_firms(cfg, hoje)
-    s3, ren_s, st_s3 = coletar_s3(cfg, agora)
+    fs, ren_f, st_firms = coletar_firms(cfg, hoje, args.retroativo)
+    s3, ren_s, st_s3 = coletar_s3(cfg, agora, args.retroativo)
     novas = [x for x in fs + s3 if ctx.na_amazonia_legal(h3.latlng_to_cell(x["lat"], x["lon"], 6))]
     log(f"Coleta: {len(fs)} VIIRS + {len(s3)} Sentinel-3; {len(novas)} dentro da Amazônia Legal")
     if not ren_f and not ren_s:
@@ -179,6 +202,8 @@ def main():
     gravar_json(DADOS / "estado.json", estado, indent=1)
     removidos = armazem.podar(DETECCOES, cfg["armazem_dias"], hoje)
     log(f"Pronto. Satélites: {', '.join(sats) or 'nenhum'}; janelas {resumo_janelas}; brutos podados {removidos or 'nenhum'}")
+    if usar_blob:
+        blob.sincronizar(baixados)
     if st_firms.get("status") == "falha" and st_s3.get("status") == "falha":
         sys.exit(1)  # nenhuma fonte de focos: a execução aparece como falha no Actions
 

@@ -1,0 +1,64 @@
+# Ingestão dos focos de calor (Sentinel-3 FRP + VIIRS), DETER e faixas de atenção.
+# Os dados vão para o Vercel Blob (store "tata-dados"): este workflow não faz commit nem gera deploy.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   CDSE_USERNAME, CDSE_PASSWORD   conta do Copernicus Data Space (e-mail e senha; não o cliente OAuth)
+#   FIRMS_MAP_KEY                  chave da NASA FIRMS
+#   TYPESAFE_API_KEY               Jev (classificação das faixas); sem ela, vale a regra
+#   BLOB_READ_WRITE_TOKEN          token do store tata-dados (Vercel → Storage → tata-dados → .env.local)
+# Horários (UTC), pensados nas passagens e na latência de publicação:
+#   05:40  passagem noturna do Sentinel-3 (~01–03 UTC) já publicada
+#   10:40  passagem noturna do VIIRS (~05–07 UTC) já publicada
+#   17:40  passagem matinal do Sentinel-3 (~13–15 UTC) já publicada
+#   22:10  passagem da tarde do VIIRS (~17–19 UTC) já publicada
+name: Ingestão
+
+on:
+  schedule:
+    - cron: "40 5 * * *"
+    - cron: "40 10 * * *"
+    - cron: "40 17 * * *"
+    - cron: "10 22 * * *"
+  workflow_dispatch:
+    inputs:
+      retroativo:
+        description: "Dias retroativos (carga inicial; 0 = execução normal)"
+        default: "0"
+
+concurrency:
+  group: ingestao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ingestao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ingestao.txt
+      - name: Instalar dependências
+        run: pip install -r requirements-ingestao.txt
+      - name: Conferir secrets
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          CDSE_USERNAME: ${{ secrets.CDSE_USERNAME }}
+        run: |
+          [ -n "$BLOB_READ_WRITE_TOKEN" ] || { echo "Cadastre o secret BLOB_READ_WRITE_TOKEN." >&2; exit 1; }
+          [ -n "$FIRMS_MAP_KEY" ] || echo "::warning::FIRMS_MAP_KEY ausente: o VIIRS ficará indisponível."
+          [ -n "$CDSE_USERNAME" ] || echo "::warning::CDSE_USERNAME ausente: o Sentinel-3 ficará indisponível."
+      - name: Rodar a ingestão
+        env:
+          CDSE_USERNAME: ${{ secrets.CDSE_USERNAME }}
+          CDSE_PASSWORD: ${{ secrets.CDSE_PASSWORD }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: python -m ingestao.rodar --retroativo "${{ github.event.inputs.retroativo || '0' }}"

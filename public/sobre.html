@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="estilo.css">
+<script src="config.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -89,7 +90,7 @@
 (async () => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   try {
-    const r = await fetch("data/estado.json", { cache: "no-cache" });
+    const r = await fetch((window.TATA_DADOS || "data/") + "estado.json", { cache: "no-cache" });
     if (!r.ok) throw 0;
     const e = await r.json(), R = e.parametros.risco, f = R.intensidade.focos, frp = R.intensidade.frp_max_mw, p = R.pontos;
     const raio = e.parametros.contexto.raio_km, dias = e.parametros.contexto.deter_dias, t = R.tendencia_alta;

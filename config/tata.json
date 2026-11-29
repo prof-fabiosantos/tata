@@ -123,5 +123,9 @@
     ]
   },
   "armazem_dias": 5,
-  "_busca": "busca_horas: janela de busca do Sentinel-3 (o NT chega ~33 h depois). firms.dias: dias UTC consultados no FIRMS (hoje e os anteriores). armazem_dias: dias de detecções brutas guardados em dados/deteccoes."
+  "_busca": "busca_horas: janela de busca do Sentinel-3 (o NT chega ~33 h depois). firms.dias: dias UTC consultados no FIRMS (hoje e os anteriores). armazem_dias: dias de detecções brutas guardados em dados/deteccoes.",
+  "publicacao": {
+    "dados_url": "https://zjcetjkpfvq6xlcw.public.blob.vercel-storage.com/data/",
+    "_sobre": "Store público tata-dados (Vercel Blob, gru1). O site lê daqui (public/config.js tem o mesmo endereço); o agente, quando roda na Vercel."
+  }
 }

@@ -6,3 +6,9 @@ __pycache__/
 .vercel/
 .claude/settings.local.json
 dados/deteccoes/
+# Dados gerados pela ingestão: ficam no Vercel Blob (store tata-dados), não no Git
+public/data/*
+!public/data/contexto/
+public/data/contexto/deter.json
+dados/deter_ultimo.json.gz
+dados/jev_perfis.json

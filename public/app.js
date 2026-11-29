@@ -17,6 +17,9 @@
   const cache = new Map();
   let map, camadaHex, camadaSel, camadaEstados, camadaFocos, camadaTI, camadaUC, camadaDeter;
 
+  const DADOS = window.TATA_DADOS || "data/";
+  const FIXOS = /^contexto\/(.*\.geojson|municipios\.json|meta\.json)$/;
+  const url = (p) => (FIXOS.test(p) ? "data/" : DADOS) + p; // camadas fixas no site; o resto no Blob
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cor = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -28,7 +31,7 @@
 
   async function lerJSON(caminho, opcional = false) {
     if (cache.has(caminho)) return cache.get(caminho);
-    const p = fetch(caminho, { cache: "no-cache" }).then((r) => {
+    const p = fetch(url(caminho), { cache: "no-cache" }).then((r) => {
       if (!r.ok) { if (opcional && r.status === 404) return null; throw new Error(`${caminho}: HTTP ${r.status}`); }
       return r.json();
     });
@@ -85,7 +88,7 @@
 
   async function carregarJanela() {
     const [r5, r6, mun] = await Promise.all([
-      lerJSON(`data/hex_${st.janela}_r5.json`), lerJSON(`data/hex_${st.janela}_r6.json`), lerJSON(`data/municipios_${st.janela}.json`)]);
+      lerJSON(`hex_${st.janela}_r5.json`), lerJSON(`hex_${st.janela}_r6.json`), lerJSON(`municipios_${st.janela}.json`)]);
     st.hex = { 5: r5, 6: r6 };
     st.ranking = mun.municipios;
   }
@@ -153,7 +156,7 @@
   async function alternarCamadas() {
     const quer = (n) => st.camadas.has(n);
     if (quer("focos") && !camadaFocos) {
-      const f = await lerJSON("data/focos_24h.json");
+      const f = await lerJSON("focos_24h.json");
       camadaFocos = L.layerGroup();
       const cf = cor("--foco"), cb = cor("--foco-borda");
       for (const [lat, lon, frp, sat, minuto] of f.pontos) {
@@ -162,10 +165,10 @@
           .addTo(camadaFocos);
       }
     }
-    if (quer("ti") && !camadaTI) camadaTI = await geo("data/contexto/ti.geojson", "--ti", (p) => `${p.nome}${p.etnia ? ` · ${p.etnia}` : ""}${p.fase ? ` · ${p.fase}` : ""}`);
-    if (quer("uc") && !camadaUC) camadaUC = await geo("data/contexto/uc.geojson", "--uc", (p) => `${p.nome} · ${p.categoria}`);
+    if (quer("ti") && !camadaTI) camadaTI = await geo("contexto/ti.geojson", "--ti", (p) => `${p.nome}${p.etnia ? ` · ${p.etnia}` : ""}${p.fase ? ` · ${p.fase}` : ""}`);
+    if (quer("uc") && !camadaUC) camadaUC = await geo("contexto/uc.geojson", "--uc", (p) => `${p.nome} · ${p.categoria}`);
     if (quer("deter") && !camadaDeter) {
-      const d = await lerJSON("data/contexto/deter.json");
+      const d = await lerJSON("contexto/deter.json");
       camadaDeter = L.layerGroup();
       for (const [lat, lon, g, data, area] of d.pontos) {
         L.circleMarker([lat, lon], { renderer: canvas, radius: 2, weight: 0, fillColor: cor(DETER_GRUPO[g].cor), fillOpacity: 0.8 })
@@ -212,7 +215,7 @@
 
   // ---------- estados ----------
   async function desenharEstados() {
-    const g = await lerJSON("data/contexto/estados.geojson", true);
+    const g = await lerJSON("contexto/estados.geojson", true);
     if (!g) return;
     camadaEstados = L.geoJSON(g, {
       renderer: canvas, interactive: false,
@@ -270,7 +273,7 @@
     ligarControles();
     let ultimaRes = map.getZoom() >= ZOOM_RES6 ? 6 : 5;
     map.on("zoomend", () => { const r = map.getZoom() >= ZOOM_RES6 ? 6 : 5; if (r !== ultimaRes) { ultimaRes = r; desenharHex(); } });
-    try { st.estado = await lerJSON("data/estado.json", true); } catch { st.estado = null; }
+    try { st.estado = await lerJSON("estado.json", true); } catch { st.estado = null; }
     renderEstado(st.estado);
     if (!st.estado) return;
     st.faixas = st.estado.parametros.risco.faixas;
@@ -280,7 +283,7 @@
       c.parentElement.title = "Camada da FUNAI ainda não carregada";
       c.parentElement.append(" (em breve)");
     }
-    st.municipios = await lerJSON("data/contexto/municipios.json");
+    st.municipios = await lerJSON("contexto/municipios.json");
     await desenharEstados();
     await atualizar();
     abrirDoLink();

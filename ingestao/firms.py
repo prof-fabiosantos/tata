@@ -15,6 +15,7 @@ from .comum import log
 from .esquema import foco, no_bbox
 
 API = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/{chave}/{produto}/{area}/{dias}"
+MAX_DIAS = 5  # limite da API por chamada
 SATELITE = {"N": "S-NPP", "NPP": "S-NPP", "SNPP": "S-NPP", "N20": "NOAA-20", "1": "NOAA-20",
             "N21": "NOAA-21", "2": "NOAA-21"}
 SATELITE_PRODUTO = {"VIIRS_SNPP_NRT": "S-NPP", "VIIRS_NOAA20_NRT": "NOAA-20", "VIIRS_NOAA21_NRT": "NOAA-21"}
@@ -53,13 +54,15 @@ def ler_csv(texto: str, bbox=None, produto: str | None = None) -> list[dict]:
     return focos
 
 
-def baixar(chave: str, produto: str, bbox, dias: int, sessao=None) -> str:
+def baixar(chave: str, produto: str, bbox, dias: int, sessao=None, data: str | None = None) -> str:
+    """Sem data: hoje e os dias-1 anteriores (UTC). Com data (AAAA-MM-DD): de data até data+dias-1."""
     if not chave:
         raise ErroFirms("FIRMS_MAP_KEY não configurada")
     sessao = sessao or requests.Session()
     area = ",".join(str(v) for v in bbox)
+    url = API.format(chave=chave, produto=produto, area=area, dias=dias) + (f"/{data}" if data else "")
     try:
-        r = sessao.get(API.format(chave=chave, produto=produto, area=area, dias=dias), timeout=120)
+        r = sessao.get(url, timeout=180)
     except requests.RequestException as e:
         raise ErroFirms(f"sem resposta do FIRMS ({type(e).__name__})") from None
     if r.status_code >= 400:
@@ -67,16 +70,16 @@ def baixar(chave: str, produto: str, bbox, dias: int, sessao=None) -> str:
     return r.text
 
 
-def coletar(chave: str, produtos, bbox, dias: int, sessao=None) -> tuple[list[dict], dict]:
+def coletar(chave: str, produtos, bbox, dias: int, sessao=None, data: str | None = None) -> tuple[list[dict], dict]:
     """Baixa cada produto. Uma falha num satélite não derruba os outros.
     Devolve (focos, situação por produto)."""
     focos, situacao = [], {}
     for produto in produtos:
         try:
-            lote = ler_csv(baixar(chave, produto, bbox, dias, sessao), bbox, produto)
+            lote = ler_csv(baixar(chave, produto, bbox, dias, sessao, data), bbox, produto)
             focos += lote
             situacao[produto] = {"status": "ok", "focos": len(lote)}
-            log(f"FIRMS {produto}: {len(lote)} focos no recorte")
+            log(f"FIRMS {produto}{' desde ' + data if data else ''}: {len(lote)} focos no recorte")
         except ErroFirms as e:
             situacao[produto] = {"status": "falha", "erro": str(e)}
             log(f"FIRMS {produto}: FALHA ({e})")

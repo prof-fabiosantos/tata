@@ -13,13 +13,16 @@ que o texto do Gemini possa ser conferido contra eles.
 import datetime as dt
 import json
 import math
+import os
 import re
+import time
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import h3
+import requests
 
 DADOS = Path(__file__).resolve().parents[2] / "public" / "data"
 TZ = ZoneInfo("America/Manaus")
@@ -40,8 +43,35 @@ class SemDados(RuntimeError):
     pass
 
 
-# ---------- leitura (com cache invalidado pela data de modificação) ----------
+# ---------- leitura ----------
+# Na Vercel, os dados gerados pela ingestão vêm do Vercel Blob (config/tata.json → publicacao.dados_url);
+# localmente, de public/data/. TATA_DADOS_URL força um endereço. As camadas fixas vêm sempre do pacote.
+def _url_dados():
+    if os.getenv("TATA_DADOS_URL"):
+        return os.getenv("TATA_DADOS_URL")
+    if os.getenv("VERCEL"):
+        cfg = json.loads((Path(__file__).resolve().parents[2] / "config" / "tata.json").read_text(encoding="utf-8"))
+        return cfg["publicacao"]["dados_url"]
+    return None
+
+
+URL_DADOS = _url_dados()
+CACHE_REMOTO_S = 60
+_remoto: dict[str, tuple[float, object]] = {}
+FIXOS = ("contexto/municipios.json",)
+
+
 def _ler(nome: str):
+    if URL_DADOS and nome not in FIXOS:
+        agora = time.time()
+        if nome in _remoto and agora - _remoto[nome][0] < CACHE_REMOTO_S:
+            return _remoto[nome][1]
+        r = requests.get(URL_DADOS + nome, timeout=20)
+        if r.status_code == 404:
+            raise SemDados(f"arquivo {nome} ainda não gerado pela ingestão")
+        r.raise_for_status()
+        _remoto[nome] = (agora, r.json())
+        return _remoto[nome][1]
     p = DADOS / nome
     if not p.exists():
         raise SemDados(f"arquivo {nome} ainda não gerado pela ingestão")
