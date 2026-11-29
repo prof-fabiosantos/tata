@@ -13,6 +13,7 @@ Versões do mesmo trecho de órbita: NR (quase em tempo real, ~1,5 h depois da p
 import datetime as dt
 import re
 import time
+from pathlib import Path
 
 import requests
 
@@ -114,11 +115,47 @@ class Token:
         return self._valor
 
 
+def _url_nos(produto: dict, caminho: list[str]) -> str:
+    return f"{DOWNLOAD}({produto['Id']})" + "".join(f"/Nodes({c})" for c in caminho)
+
+
+def extrair_do_zip(zip_path, destino, nome=ARQUIVO) -> int:
+    """Copia de dentro do zip o primeiro arquivo chamado `nome`, em qualquer pasta."""
+    import shutil
+    import zipfile
+    with zipfile.ZipFile(zip_path) as z:
+        membro = next((m for m in z.namelist() if m.rsplit("/", 1)[-1] == nome), None)
+        if membro is None:
+            raise RuntimeError(f"{nome} não encontrado no produto")
+        with z.open(membro) as origem, open(destino, "wb") as saida:
+            shutil.copyfileobj(origem, saida)
+    return Path(destino).stat().st_size
+
+
 def baixar_frp(produto: dict, token: Token, destino, sessao=None) -> int:
-    """Baixa só o FRP_in.nc do produto para `destino`. Devolve o número de bytes."""
+    """Baixa só o FRP_in.nc do produto para `destino`. Devolve o número de bytes.
+    Alguns produtos NT do S3B (observado em 25 e 26/11/2026) trazem o arquivo em
+    <produto>.SEN3/data/WORK/PUG_S3B_SL_2_FRP-03.51/<número>/, e a API de nós responde 404 nesse
+    caminho. Nesses casos, baixa o zip do produto (~70 MB), extrai o FRP_in.nc e apaga o zip."""
     sessao = sessao or requests.Session()
     pasta = produto["Name"]
-    url = f"{DOWNLOAD}({produto['Id']})/Nodes({pasta})/Nodes({ARQUIVO})/$value"
+    try:
+        return _baixar(_url_nos(produto, [pasta, ARQUIVO]) + "/$value", pasta, token, destino, sessao)
+    except ArquivoAusente:
+        log(f"  {pasta[:47]}…: {ARQUIVO} fora do caminho padrão; baixando o produto inteiro")
+        zip_path = Path(str(destino) + ".zip")
+        try:
+            _baixar(f"{DOWNLOAD}({produto['Id']})/$value", pasta, token, zip_path, sessao)
+            return extrair_do_zip(zip_path, destino)
+        finally:
+            zip_path.unlink(missing_ok=True)
+
+
+class ArquivoAusente(RuntimeError):
+    pass
+
+
+def _baixar(url: str, pasta: str, token: Token, destino, sessao) -> int:
     for tentativa in range(3):
         # O servidor de download redireciona; o requests tira o Authorization ao mudar de host,
         # então seguimos o redirecionamento à mão, mantendo o token.
@@ -133,6 +170,8 @@ def baixar_frp(produto: dict, token: Token, destino, sessao=None) -> int:
                     f.write(bloco)
                     n += len(bloco)
             return n
+        if r.status_code == 404:
+            raise ArquivoAusente(f"{ARQUIVO} ausente no caminho padrão")
         if r.status_code in (429, 500, 502, 503, 504) and tentativa < 2:
             espera = int(r.headers.get("Retry-After", 10 * (tentativa + 1)))
             log(f"  download {pasta[:31]}…: HTTP {r.status_code}, nova tentativa em {espera} s")

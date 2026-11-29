@@ -29,3 +29,17 @@ def test_filtro_busca():
     t = dt.datetime(2026, 11, 28, tzinfo=dt.timezone.utc)
     s = filtro_busca([-74, -18.1, -43.9, 5.3], t, t + dt.timedelta(days=1))
     assert "SL_2_FRP___" in s and "POLYGON((-74 -18.1,-43.9 -18.1" in s and "2026-11-29T00:00:00.000Z" in s
+
+
+
+def test_extrair_frp_de_pasta_aninhada(tmp_path):
+    """Empacotamento anômalo visto em produtos NT do S3B: FRP_in.nc em data/WORK/PUG_.../<número>/."""
+    import zipfile
+
+    from ingestao.cdse import extrair_do_zip
+    z = tmp_path / "produto.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr(NT + "/data/WORK/PUG_S3B_SL_2_FRP-03.51/100064647/FRP_an.nc", b"outro")
+        f.writestr(NT + "/data/WORK/PUG_S3B_SL_2_FRP-03.51/100064647/FRP_in.nc", b"conteudo")
+    assert extrair_do_zip(z, tmp_path / "frp.nc") == 8
+    assert (tmp_path / "frp.nc").read_bytes() == b"conteudo"
