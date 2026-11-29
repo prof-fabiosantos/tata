@@ -87,7 +87,7 @@ select,.btn{font:inherit;font-size:13.5px;color:var(--ink);background:var(--bg);
 label.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px;color:var(--muted);cursor:pointer;min-height:32px}
 label.chk i{width:12px;height:12px;border-radius:3px;display:inline-block}
 #mapa{height:min(68vh,640px);border-radius:8px;border:1px solid var(--line);background:var(--semdado)}
-@media (max-width:900px){#mapa{height:62vh}}
+@media (max-width:900px){#mapa{height:min(62vh,520px)}}
 .leaflet-tile-pane{filter:grayscale(.85) contrast(.9) brightness(1.04)}
 @media (prefers-color-scheme: dark){.leaflet-tile-pane{filter:grayscale(1) invert(.9) brightness(.85) contrast(.9)}}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--muted)}
