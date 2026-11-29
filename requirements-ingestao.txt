@@ -6,3 +6,4 @@ numpy
 xarray
 netCDF4
 pytest
+vercel-blob>=0.6

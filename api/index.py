@@ -25,8 +25,9 @@ except ImportError:
 
 from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
 
-from _agente import gemini, jev  # noqa: E402
+from _agente import decisao, gemini, jev  # noqa: E402
 
 PUBLIC = RAIZ / "public"
 NO_VERCEL = bool(os.getenv("VERCEL"))
@@ -56,10 +57,28 @@ def _checar_limite(ip: str):
     h.append(agora)
 
 
+class Pergunta(BaseModel):
+    pergunta: str = Field(min_length=2, max_length=600)
+    hexagono: str | None = Field(default=None, max_length=20)
+    janela: str | None = Field(default=None, pattern="^(24h|7d|30d)$")
+    uf: str | None = Field(default=None, pattern="^(AC|AM|AP|MA|MT|PA|RO|RR|TO)$")
+
+
 @app.get("/api/status")
 def status():
     return {"jev": "simulado" if jev._mock_ativo() else "TypeSafe",
             "redacao": "Gemini" if gemini.ativo() else "template"}
+
+
+@app.post("/api/agente")
+def agente(p: Pergunta, req: Request):
+    _checar_limite(_ip(req))
+    try:
+        return decisao.responder(p.pergunta.strip(), {"hexagono": p.hexagono, "janela": p.janela, "uf": p.uf})
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # Jev fora do ar
+        raise HTTPException(502, f"Não foi possível responder agora: {str(e)[:200]}")
 
 
 if not NO_VERCEL:

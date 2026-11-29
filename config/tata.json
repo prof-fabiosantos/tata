@@ -2,16 +2,130 @@
   "_sobre": "Parâmetros do Tatá. Mudou algo aqui? Rode a ingestão de novo; a página Sobre lê os valores publicados em public/data/estado.json.",
   "recorte": {
     "nome": "Amazônia Legal",
-    "bbox": [-74.0, -18.1, -43.9, 5.3],
+    "bbox": [
+      -74.0,
+      -18.1,
+      -43.9,
+      5.3
+    ],
     "_bbox": "oeste, sul, leste, norte (graus). A busca usa o bbox; o filtro fino usa o contorno de public/data/contexto quando existir."
   },
-  "janelas_horas": {"24h": 24, "7d": 168, "30d": 720},
-  "busca_horas": 48,
-  "h3": {"resolucoes": [5, 6], "padrao": 6},
-  "deduplicacao": {"distancia_km": 1.0, "intervalo_min": 60},
-  "contexto": {"raio_km": 10, "deter_dias": 90},
+  "janelas_horas": {
+    "24h": 24,
+    "7d": 168,
+    "30d": 720
+  },
+  "busca_horas": 72,
+  "h3": {
+    "resolucoes": [
+      5,
+      6
+    ],
+    "padrao": 6
+  },
+  "deduplicacao": {
+    "distancia_km": 1.0,
+    "intervalo_min": 60
+  },
+  "contexto": {
+    "raio_km": 10,
+    "deter_dias": 90,
+    "deter_grupos": {
+      "desmatamento": [
+        "DESMATAMENTO_CR",
+        "DESMATAMENTO_VEG",
+        "MINERACAO"
+      ],
+      "degradacao": [
+        "DEGRADACAO",
+        "CS_DESORDENADO",
+        "CS_GEOMETRICO"
+      ],
+      "queimada": [
+        "CICATRIZ_DE_QUEIMADA"
+      ]
+    },
+    "_deter": "Só o grupo 'desmatamento' acende a flag de desmatamento recente usada nas faixas. Degradação e cicatriz de queimada aparecem como informação."
+  },
   "fontes": {
-    "sentinel3": {"ativo": true, "timeliness": ["NR", "NT"]},
-    "firms": {"ativo": true, "produtos": ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"]}
+    "sentinel3": {
+      "ativo": true,
+      "timeliness": [
+        "NR",
+        "NT"
+      ]
+    },
+    "firms": {
+      "ativo": true,
+      "produtos": [
+        "VIIRS_SNPP_NRT",
+        "VIIRS_NOAA20_NRT",
+        "VIIRS_NOAA21_NRT"
+      ],
+      "dias": 3
+    }
+  },
+  "risco": {
+    "_sobre": "Regra das faixas de atenção. O Jev escolhe a faixa de cada perfil; o servidor confere por esta regra e, se divergir, vale a regra. Limiares iniciais, ainda não calibrados.",
+    "versao": 1,
+    "intensidade": {
+      "focos": {
+        "24h": {
+          "media": 3,
+          "alta": 10
+        },
+        "7d": {
+          "media": 10,
+          "alta": 30
+        },
+        "30d": {
+          "media": 25,
+          "alta": 80
+        }
+      },
+      "frp_max_mw": {
+        "media": 30,
+        "alta": 100
+      }
+    },
+    "pontos": {
+      "intensidade_media": 1,
+      "intensidade_alta": 2,
+      "deter_desmatamento": 2,
+      "ti_ou_uc": 1,
+      "tendencia_alta": 1
+    },
+    "tendencia_alta": {
+      "razao_min": 2.0,
+      "focos_min": 5
+    },
+    "faixas": [
+      {
+        "id": "baixa",
+        "nome": "Baixa",
+        "min": 0
+      },
+      {
+        "id": "moderada",
+        "nome": "Moderada",
+        "min": 1
+      },
+      {
+        "id": "alta",
+        "nome": "Alta",
+        "min": 3
+      },
+      {
+        "id": "critica",
+        "nome": "Crítica",
+        "min": 4
+      }
+    ]
+  },
+  "armazem_dias": 5,
+  "_busca": "busca_horas: janela de busca do Sentinel-3 (o NT chega ~33 h depois). firms.dias: dias UTC consultados no FIRMS (hoje e os anteriores). armazem_dias: dias de detecções brutas guardados em dados/deteccoes.",
+  "publicacao": {
+    "dados_url": "https://zjcetjkpfvq6xlcw.public.blob.vercel-storage.com/data/",
+    "_sobre": "Store público tata-dados (Vercel Blob, gru1). O site lê daqui (public/config.js tem o mesmo endereço); o agente, quando roda na Vercel."
   }
 }

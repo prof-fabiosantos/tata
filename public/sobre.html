@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="estilo.css">
+<script src="config.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -37,9 +38,9 @@
     <tr><td>Focos e potência radiativa do fogo (FRP)</td><td>Copernicus Sentinel-3 SLSTR, produto FRP de nível 2, satélites S3A e S3B (ESA/EUMETSAT), pelo <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus Data Space Ecosystem</a>. Pixel de cerca de 1 km.</td><td>por volta das 10h e das 22h (hora local)</td></tr>
     <tr><td>Focos (complemento)</td><td>VIIRS, satélites S-NPP, NOAA-20 e NOAA-21, pelo <a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener">NASA FIRMS</a>. Pixel de cerca de 375 m.</td><td>por volta das 13h30 e da 1h30 (hora local)</td></tr>
     <tr><td>Terras indígenas</td><td>FUNAI</td><td>atualizado eventualmente</td></tr>
-    <tr><td>Unidades de conservação</td><td>Cadastro Nacional de Unidades de Conservação (CNUC/MMA)</td><td>atualizado eventualmente</td></tr>
-    <tr><td>Desmatamento recente</td><td>Alertas DETER (INPE, TerraBrasilis)</td><td>diário</td></tr>
-    <tr><td>Municípios e estados</td><td>IBGE, malhas territoriais</td><td>anual</td></tr>
+    <tr><td>Unidades de conservação</td><td>Cadastro Nacional de Unidades de Conservação (<a href="https://dados.mma.gov.br/dataset/unidadesdeconservacao" target="_blank" rel="noopener">CNUC/MMA</a>), licença CC BY</td><td>semestral</td></tr>
+    <tr><td>Desmatamento recente</td><td>Alertas DETER (INPE, <a href="https://terrabrasilis.dpi.inpe.br/" target="_blank" rel="noopener">TerraBrasilis</a>), licença CC BY-SA 4.0. Os alertas são publicados com alguns dias de atraso.</td><td>diário</td></tr>
+    <tr><td>Municípios, estados e limite</td><td>IBGE, Amazônia Legal 2024</td><td>anual</td></tr>
   </tbody>
 </table></div>
 <p>O VIIRS entra porque o Sentinel-3 só passa de manhã e à noite, e o fogo na Amazônia costuma ser mais forte à tarde.</p>
@@ -54,13 +55,19 @@
   <li><strong>Faixa de atenção:</strong> baixa, moderada, alta ou crítica, por regras explícitas. O Jev (TypeSafe) escolhe a faixa e o servidor confere pela regra. Se divergirem, vale a regra. Nenhum número vem de IA.</li>
 </ol>
 
+<h2 id="faixas">Faixas de atenção</h2>
+<p>Cada área recebe pontos pelos sinais abaixo. A soma define a faixa. O Jev (TypeSafe) recebe a pontuação de cada combinação de sinais e escolhe a faixa; o servidor confere pela regra e, se o Jev divergir, vale a regra. Os limiares são um ponto de partida e ainda não foram calibrados com dados de campo.</p>
+<div class="tabela" id="regraPontos"><p class="vazio">Carregando a regra em uso…</p></div>
+<div class="tabela" id="regraFaixas"></div>
+<p class="sub">O desmatamento recente pesa mais porque fogo logo depois do corte da floresta costuma ser a queima do material derrubado.</p>
+
 <h2>Limites</h2>
 <ul>
   <li><strong>Nuvens e fumaça densa escondem focos.</strong> Nenhum foco não quer dizer nenhum fogo.</li>
   <li><strong>Os satélites só veem o que está queimando na hora da passagem.</strong> Um fogo que começa e apaga entre duas passagens pode não aparecer.</li>
   <li><strong>O pixel tem cerca de 1 km (Sentinel-3) ou 375 m (VIIRS).</strong> A posição do foco é o centro do pixel, não o ponto exato do fogo.</li>
   <li><strong>Atrasos:</strong> o produto rápido do Sentinel-3 leva cerca de 2 horas para ser publicado, e às vezes esse fluxo para por um ou dois dias. Nesses casos, o Tatá usa o produto definitivo, que chega cerca de 1 dia e meio depois, e os focos do VIIRS.</li>
-  <li><strong>Sensores diferentes contam de forma diferente.</strong> O VIIRS detecta fogos menores que o Sentinel-3. Compare tendências de uma mesma fonte com cuidado.</li>
+  <li><strong>Sensores diferentes contam de forma diferente.</strong> O VIIRS detecta fogos menores que o Sentinel-3, que por isso registra bem menos focos. Compare tendências de uma mesma fonte com cuidado.</li>
   <li>Os números do Tatá não são os números oficiais do INPE (Programa Queimadas), que usa outra combinação de satélites e um satélite de referência.</li>
 </ul>
 
@@ -79,6 +86,28 @@
   </div>
   <p class="rod-fontes"><strong>Tatá</strong> quer dizer “fogo” em tupi.</p>
 </div></footer>
+<script>
+(async () => {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  try {
+    const r = await fetch((window.TATA_DADOS || "data/") + "estado.json", { cache: "no-cache" });
+    if (!r.ok) throw 0;
+    const e = await r.json(), R = e.parametros.risco, f = R.intensidade.focos, frp = R.intensidade.frp_max_mw, p = R.pontos;
+    const raio = e.parametros.contexto.raio_km, dias = e.parametros.contexto.deter_dias, t = R.tendencia_alta;
+    const linhas = [
+      ["Intensidade média: " + `${f["24h"].media} focos ou mais em 24 h (${f["7d"].media} em 7 dias, ${f["30d"].media} em 30 dias) ou potência máxima de ${frp.media} MW ou mais`, p.intensidade_media],
+      ["Intensidade alta: " + `${f["24h"].alta} focos ou mais em 24 h (${f["7d"].alta} em 7 dias, ${f["30d"].alta} em 30 dias) ou potência máxima de ${frp.alta} MW ou mais`, p.intensidade_alta],
+      [`Alerta DETER de desmatamento nos últimos ${dias} dias na mesma área`, p.deter_desmatamento],
+      [`Dentro de terra indígena ou unidade de conservação, ou a até ${raio} km`, p.ti_ou_uc],
+      [`Focos em alta: nos últimos 7 dias, pelo menos ${String(t.razao_min).replace(".", ",")} vezes os 7 dias anteriores e no mínimo ${t.focos_min} focos (só com 14 dias de histórico)`, p.tendencia_alta]];
+    document.getElementById("regraPontos").innerHTML = "<table><thead><tr><th>Sinal</th><th class=\"n\">Pontos</th></tr></thead><tbody>" +
+      linhas.map(([s, n]) => `<tr><td style="white-space:normal">${esc(s)}</td><td class="n">${n}</td></tr>`).join("") + "</tbody></table>";
+    const fx = R.faixas;
+    document.getElementById("regraFaixas").innerHTML = "<table><thead><tr><th>Faixa</th><th>Pontuação</th></tr></thead><tbody>" +
+      fx.map((x, i) => `<tr><td>${esc(x.nome)}</td><td>${i + 1 < fx.length ? (fx[i + 1].min - 1 === x.min ? x.min : `${x.min} a ${fx[i + 1].min - 1}`) : `${x.min} ou mais`}</td></tr>`).join("") + "</tbody></table>";
+  } catch { document.getElementById("regraPontos").innerHTML = '<p class="vazio">A regra aparece aqui depois da primeira atualização dos dados.</p>'; }
+})();
+</script>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
