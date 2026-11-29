@@ -1,0 +1,6 @@
+# Servidor do agente (o que roda no Vercel). A ingestão usa requirements-ingestao.txt.
+fastapi>=0.110
+uvicorn>=0.29
+requests>=2.31
+h3>=4
+python-dotenv>=1.0

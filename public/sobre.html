@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sobre o Tatá · fontes, método e limites</title>
+<meta name="description" content="Como o Tatá funciona: fontes de dados de satélite, metodologia, faixas de atenção e limitações, em linguagem simples.">
+<meta name="theme-color" content="#1d1714">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%231d1714'/%3E%3Cpath d='M20 5c2 5 9 8.5 9 16.5a9 9 0 0 1-18 0c0-4.5 2.4-7 4.6-9 0 3.2 1.1 5.4 3.4 5.6C18 13 19 8.6 20 5z' fill='%23e2773a'/%3E%3Cpath d='M20.2 19.5c1.6 2 4.3 3.8 4.3 7a4.5 4.5 0 0 1-9 0c0-2.2 1.5-3.3 2.2-4.4.3 1.3 1.1 2.2 2.1 2.2-.4-1.9-.3-3.2.4-4.8z' fill='%23f4c46a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#1d1714"/><path d="M20 5c2 5 9 8.5 9 16.5a9 9 0 0 1-18 0c0-4.5 2.4-7 4.6-9 0 3.2 1.1 5.4 3.4 5.6C18 13 19 8.6 20 5z" fill="#e2773a"/><path d="M20.2 19.5c1.6 2 4.3 3.8 4.3 7a4.5 4.5 0 0 1-9 0c0-2.2 1.5-3.3 2.2-4.4.3 1.3 1.1 2.2 2.1 2.2-.4-1.9-.3-3.2.4-4.8z" fill="#f4c46a"/></svg>
+    <span class="brand-txt"><span class="brand-linha"><span class="brand-nome">Tatá</span><span class="brand-lema">Focos de calor na Amazônia</span></span><small>fogo em tupi · Amazônia Legal</small></span>
+  </a>
+  <nav><a href="/#mapa-sec">Mapa</a><a href="/#municipios">Municípios</a><a href="sobre.html" aria-current="page">Sobre</a><a class="nav-ext" href="https://pytu.ia.br/" target="_blank" rel="noopener" title="Pytu: qualidade do ar e fogo no Amazonas">Pytu ↗</a><a class="nav-ext" href="https://akub-alpha.vercel.app/" target="_blank" rel="noopener" title="Akub: calor urbano em Manaus">Akub ↗</a><a class="nav-ext" href="https://mira.eco.br/" target="_blank" rel="noopener" title="Mirá: onde plantar árvores em Manaus">Mirá ↗</a></nav>
+</div></header>
+
+<main><div class="wrap texto">
+<section class="hero">
+  <p class="eyebrow">Sobre</p>
+  <h1>Como o Tatá funciona</h1>
+  <p class="lede">O Tatá mostra onde os satélites detectaram focos de calor na Amazônia Legal nas últimas 24 horas, 7 dias e 30 dias, e cruza esses focos com terras indígenas, unidades de conservação e alertas recentes de desmatamento.</p>
+</section>
+
+<h2>O que é um foco de calor</h2>
+<p>É um pixel de imagem de satélite bem mais quente que os vizinhos. Quase sempre é fogo (queimada, incêndio florestal, queima de restos de desmatamento), mas pode ser outra fonte de calor, como uma indústria ou uma queima controlada. <strong>Um foco não confirma um incêndio</strong>, e um incêndio grande aparece como vários focos.</p>
+
+<h2>De onde vêm os dados</h2>
+<div class="tabela"><table class="fontes-tab">
+  <thead><tr><th>Dado</th><th>Fonte</th><th>Quando passa</th></tr></thead>
+  <tbody>
+    <tr><td>Focos e potência radiativa do fogo (FRP)</td><td>Copernicus Sentinel-3 SLSTR, produto FRP de nível 2, satélites S3A e S3B (ESA/EUMETSAT), pelo <a href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener">Copernicus Data Space Ecosystem</a>. Pixel de cerca de 1 km.</td><td>por volta das 10h e das 22h (hora local)</td></tr>
+    <tr><td>Focos (complemento)</td><td>VIIRS, satélites S-NPP, NOAA-20 e NOAA-21, pelo <a href="https://firms.modaps.eosdis.nasa.gov/" target="_blank" rel="noopener">NASA FIRMS</a>. Pixel de cerca de 375 m.</td><td>por volta das 13h30 e da 1h30 (hora local)</td></tr>
+    <tr><td>Terras indígenas</td><td>FUNAI</td><td>atualizado eventualmente</td></tr>
+    <tr><td>Unidades de conservação</td><td>Cadastro Nacional de Unidades de Conservação (CNUC/MMA)</td><td>atualizado eventualmente</td></tr>
+    <tr><td>Desmatamento recente</td><td>Alertas DETER (INPE, TerraBrasilis)</td><td>diário</td></tr>
+    <tr><td>Municípios e estados</td><td>IBGE, malhas territoriais</td><td>anual</td></tr>
+  </tbody>
+</table></div>
+<p>O VIIRS entra porque o Sentinel-3 só passa de manhã e à noite, e o fogo na Amazônia costuma ser mais forte à tarde.</p>
+
+<h2>Como os dados são tratados</h2>
+<ol>
+  <li><strong>Coleta:</strong> algumas vezes por dia, um programa busca os produtos novos das duas fontes e extrai os focos dentro da Amazônia Legal.</li>
+  <li><strong>Formato único:</strong> cada foco guarda a fonte, o satélite, o sensor, a data e hora da passagem, a posição, a potência (FRP, em megawatts, quando a fonte informa), a confiança e se foi de dia ou de noite.</li>
+  <li><strong>Focos repetidos:</strong> o mesmo fogo pode ser visto por mais de um satélite. Para contar focos, detecções a menos de 1 km e 1 hora uma da outra viram um foco só. A lista de detecções continua completa, com a fonte de cada uma.</li>
+  <li><strong>Hexágonos:</strong> a região é dividida em hexágonos da grade H3 (resolução 6, cerca de 36 km² cada, e resolução 5, cerca de 250 km², para a visão geral). Para cada hexágono e janela: número de focos, FRP somado e máximo, fontes e horário do último foco.</li>
+  <li><strong>Contexto:</strong> o hexágono é marcado se está dentro ou a até 10 km de uma terra indígena ou unidade de conservação e se teve alerta DETER nos últimos 90 dias.</li>
+  <li><strong>Faixa de atenção:</strong> baixa, moderada, alta ou crítica, por regras explícitas. O Jev (TypeSafe) escolhe a faixa e o servidor confere pela regra. Se divergirem, vale a regra. Nenhum número vem de IA.</li>
+</ol>
+
+<h2>Limites</h2>
+<ul>
+  <li><strong>Nuvens e fumaça densa escondem focos.</strong> Nenhum foco não quer dizer nenhum fogo.</li>
+  <li><strong>Os satélites só veem o que está queimando na hora da passagem.</strong> Um fogo que começa e apaga entre duas passagens pode não aparecer.</li>
+  <li><strong>O pixel tem cerca de 1 km (Sentinel-3) ou 375 m (VIIRS).</strong> A posição do foco é o centro do pixel, não o ponto exato do fogo.</li>
+  <li><strong>Atrasos:</strong> o produto rápido do Sentinel-3 leva cerca de 2 horas para ser publicado, e às vezes esse fluxo para por um ou dois dias. Nesses casos, o Tatá usa o produto definitivo, que chega cerca de 1 dia e meio depois, e os focos do VIIRS.</li>
+  <li><strong>Sensores diferentes contam de forma diferente.</strong> O VIIRS detecta fogos menores que o Sentinel-3. Compare tendências de uma mesma fonte com cuidado.</li>
+  <li>Os números do Tatá não são os números oficiais do INPE (Programa Queimadas), que usa outra combinação de satélites e um satélite de referência.</li>
+</ul>
+
+<h2>Projetos irmãos</h2>
+<p><a href="https://pytu.ia.br/" target="_blank" rel="noopener">Pytu</a> (qualidade do ar e fogo no Amazonas), <a href="https://akub-alpha.vercel.app/" target="_blank" rel="noopener">Akub</a> (calor urbano em Manaus) e <a href="https://mira.eco.br/" target="_blank" rel="noopener">Mirá</a> (onde plantar árvores em Manaus).</p>
+</div></main>
+
+<footer><div class="wrap rodape">
+  <div class="rod-id">
+    <strong>Tatá · Focos de calor na Amazônia</strong>
+    <span>Piloto · Amazônia Legal</span>
+  </div>
+  <div class="rod-autor">
+    <span>Autor: Prof. Dr. Fabio Santos · Filiado à EST/UEA e ao LSI</span>
+    <span>Contato: <a href="mailto:fssilva@uea.edu.br">fssilva@uea.edu.br</a></span>
+  </div>
+  <p class="rod-fontes"><strong>Tatá</strong> quer dizer “fogo” em tupi.</p>
+</div></footer>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

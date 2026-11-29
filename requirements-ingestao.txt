@@ -1,0 +1,8 @@
+# Ingestão diária (GitHub Actions ou seu computador): python -m ingestao.rodar
+requests>=2.31
+python-dotenv>=1.0
+h3>=4
+numpy
+xarray
+netCDF4
+pytest

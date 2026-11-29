@@ -1,0 +1,17 @@
+{
+  "_sobre": "Parâmetros do Tatá. Mudou algo aqui? Rode a ingestão de novo; a página Sobre lê os valores publicados em public/data/estado.json.",
+  "recorte": {
+    "nome": "Amazônia Legal",
+    "bbox": [-74.0, -18.1, -43.9, 5.3],
+    "_bbox": "oeste, sul, leste, norte (graus). A busca usa o bbox; o filtro fino usa o contorno de public/data/contexto quando existir."
+  },
+  "janelas_horas": {"24h": 24, "7d": 168, "30d": 720},
+  "busca_horas": 48,
+  "h3": {"resolucoes": [5, 6], "padrao": 6},
+  "deduplicacao": {"distancia_km": 1.0, "intervalo_min": 60},
+  "contexto": {"raio_km": 10, "deter_dias": 90},
+  "fontes": {
+    "sentinel3": {"ativo": true, "timeliness": ["NR", "NT"]},
+    "firms": {"ativo": true, "produtos": ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT"]}
+  }
+}

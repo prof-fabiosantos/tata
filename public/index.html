@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tatá · Focos de calor na Amazônia</title>
+<meta name="description" content="Tatá: focos de calor na Amazônia Legal detectados por satélite (Sentinel-3 e VIIRS), cruzados com terras indígenas, unidades de conservação e desmatamento recente.">
+<meta name="theme-color" content="#1d1714">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%231d1714'/%3E%3Cpath d='M20 5c2 5 9 8.5 9 16.5a9 9 0 0 1-18 0c0-4.5 2.4-7 4.6-9 0 3.2 1.1 5.4 3.4 5.6C18 13 19 8.6 20 5z' fill='%23e2773a'/%3E%3Cpath d='M20.2 19.5c1.6 2 4.3 3.8 4.3 7a4.5 4.5 0 0 1-9 0c0-2.2 1.5-3.3 2.2-4.4.3 1.3 1.1 2.2 2.1 2.2-.4-1.9-.3-3.2.4-4.8z' fill='%23f4c46a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#1d1714"/><path d="M20 5c2 5 9 8.5 9 16.5a9 9 0 0 1-18 0c0-4.5 2.4-7 4.6-9 0 3.2 1.1 5.4 3.4 5.6C18 13 19 8.6 20 5z" fill="#e2773a"/><path d="M20.2 19.5c1.6 2 4.3 3.8 4.3 7a4.5 4.5 0 0 1-9 0c0-2.2 1.5-3.3 2.2-4.4.3 1.3 1.1 2.2 2.1 2.2-.4-1.9-.3-3.2.4-4.8z" fill="#f4c46a"/></svg>
+    <span class="brand-txt"><span class="brand-linha"><span class="brand-nome">Tatá</span><span class="brand-lema">Focos de calor na Amazônia</span></span><small>fogo em tupi · Amazônia Legal</small></span>
+  </a>
+  <nav><a href="#mapa-sec">Mapa</a><a href="#municipios">Municípios</a><a href="sobre.html">Sobre</a><a class="nav-ext" href="https://pytu.ia.br/" target="_blank" rel="noopener" title="Pytu: qualidade do ar e fogo no Amazonas">Pytu ↗</a><a class="nav-ext" href="https://akub-alpha.vercel.app/" target="_blank" rel="noopener" title="Akub: calor urbano em Manaus">Akub ↗</a><a class="nav-ext" href="https://mira.eco.br/" target="_blank" rel="noopener" title="Mirá: onde plantar árvores em Manaus">Mirá ↗</a></nav>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap">
+  <p class="eyebrow">Sentinel-3 · VIIRS · Amazônia Legal</p>
+  <h1>Onde os satélites viram calor na Amazônia, e o que há em volta</h1>
+  <p class="lede">O Tatá junta as detecções de foco de calor dos satélites Sentinel-3 (Copernicus) e VIIRS (NASA) e mostra cada região com o contexto: terras indígenas, unidades de conservação e desmatamento recente. Foco de calor é um ponto quente visto do espaço, não a confirmação de um incêndio.</p>
+  <div class="estado" id="estado" aria-live="polite"><span class="carregando" style="padding:0">Carregando o estado dos dados…</span></div>
+  <div class="numeros" id="numeros" hidden></div>
+</div></section>
+
+<section id="mapa-sec"><div class="wrap grid-mapa">
+  <div class="panel">
+    <h2>Mapa</h2>
+    <p class="sub">Hexágonos coloridos pela faixa de atenção na janela escolhida.</p>
+    <div class="controles">
+      <div class="seg" role="group" aria-label="Janela de tempo">
+        <button type="button" data-janela="24h" aria-pressed="true">24 h</button>
+        <button type="button" data-janela="7d" aria-pressed="false">7 dias</button>
+        <button type="button" data-janela="30d" aria-pressed="false">30 dias</button>
+      </div>
+      <select id="selEstado" aria-label="Filtrar por estado">
+        <option value="">Toda a Amazônia Legal</option>
+        <optgroup label="Destaque"><option value="AM">Amazonas</option></optgroup>
+        <optgroup label="Demais estados">
+          <option value="AC">Acre</option><option value="AP">Amapá</option><option value="MA">Maranhão (parte)</option>
+          <option value="MT">Mato Grosso</option><option value="PA">Pará</option><option value="RO">Rondônia</option>
+          <option value="RR">Roraima</option><option value="TO">Tocantins</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="camadas" role="group" aria-label="Camadas do mapa">
+      <label class="chk"><input type="checkbox" data-camada="focos"> <i style="background:var(--foco);border:1px solid var(--foco-borda)"></i>Focos</label>
+      <label class="chk"><input type="checkbox" data-camada="ti"> <i style="background:var(--ti)"></i>Terras indígenas</label>
+      <label class="chk"><input type="checkbox" data-camada="uc"> <i style="background:var(--uc)"></i>Unidades de conservação</label>
+      <label class="chk"><input type="checkbox" data-camada="deter"> <i style="background:var(--deter)"></i>Desmatamento recente (DETER)</label>
+    </div>
+    <div id="mapa" role="region" aria-label="Mapa de focos de calor na Amazônia Legal"></div>
+    <div class="legenda" id="legenda"></div>
+  </div>
+  <div class="panel ficha" id="ficha" aria-live="polite">
+    <p class="vazio">Toque num hexágono do mapa para ver os focos, as fontes, o horário do último foco, o contexto (terra indígena, unidade de conservação, desmatamento recente) e a faixa de atenção.</p>
+  </div>
+</div></section>
+
+<section id="municipios"><div class="wrap">
+  <div class="panel">
+    <h2>Municípios com mais focos</h2>
+    <p class="sub" id="munSub">Na janela escolhida no mapa.</p>
+    <div class="tabela" id="ranking"><p class="vazio">Sem dados ainda.</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap rodape">
+  <div class="rod-id">
+    <strong>Tatá · Focos de calor na Amazônia</strong>
+    <span>Piloto · Amazônia Legal</span>
+  </div>
+  <div class="rod-autor">
+    <span>Autor: Prof. Dr. Fabio Santos · Filiado à EST/UEA e ao LSI</span>
+    <span>Contato: <a href="mailto:fssilva@uea.edu.br">fssilva@uea.edu.br</a></span>
+  </div>
+  <p class="rod-fontes"><strong>Tatá</strong> quer dizer “fogo” em tupi. Satélites: Copernicus Sentinel-3 SLSTR (ESA/EUMETSAT, via Copernicus Data Space Ecosystem) e VIIRS (NASA FIRMS). Grade: H3. Mapa de fundo: © colaboradores do OpenStreetMap. <a href="sobre.html">Fontes, método e limites</a>.</p>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+<script src="app.js"></script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
