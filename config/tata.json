@@ -63,5 +63,62 @@
         "VIIRS_NOAA21_NRT"
       ]
     }
+  },
+  "risco": {
+    "_sobre": "Regra das faixas de atenção. O Jev escolhe a faixa de cada perfil; o servidor confere por esta regra e, se divergir, vale a regra. Limiares iniciais, ainda não calibrados.",
+    "versao": 1,
+    "intensidade": {
+      "focos": {
+        "24h": {
+          "media": 3,
+          "alta": 10
+        },
+        "7d": {
+          "media": 10,
+          "alta": 30
+        },
+        "30d": {
+          "media": 25,
+          "alta": 80
+        }
+      },
+      "frp_max_mw": {
+        "media": 30,
+        "alta": 100
+      }
+    },
+    "pontos": {
+      "intensidade_media": 1,
+      "intensidade_alta": 2,
+      "deter_desmatamento": 2,
+      "ti_ou_uc": 1,
+      "tendencia_alta": 1
+    },
+    "tendencia_alta": {
+      "razao_min": 2.0,
+      "focos_min": 5
+    },
+    "faixas": [
+      {
+        "id": "baixa",
+        "nome": "Baixa",
+        "min": 0
+      },
+      {
+        "id": "moderada",
+        "nome": "Moderada",
+        "min": 1
+      },
+      {
+        "id": "alta",
+        "nome": "Alta",
+        "min": 3
+      },
+      {
+        "id": "critica",
+        "nome": "Crítica",
+        "min": 4
+      }
+    ]
   }
 }
