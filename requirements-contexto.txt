@@ -1,0 +1,6 @@
+# Preparo das camadas de contexto (roda à mão, raramente): python scripts/contexto/preparar.py
+-r requirements-ingestao.txt
+geopandas>=1.0
+shapely>=2.0
+pyogrio
+pyproj
