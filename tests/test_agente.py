@@ -55,6 +55,8 @@ def test_focos_no_municipio_cita_fonte_e_passagem():
     assert "12 focos" in r["resposta"] and "NOAA-20" in r["resposta"] and "29/11 às 13h40" in r["resposta"]
     assert "Sentinel-3: indisponível" in r["resposta"]
     assert r["locais"] and r["locais"][0]["hexagono"] == CEL
+    assert r["locais"][0]["rotulo"] == "Ver no mapa: Lábrea (AM) · 12 focos · crítica"
+    assert len({l["hexagono"] for l in r["locais"]}) == len(r["locais"])  # sem áreas repetidas
 
 
 def test_area_selecionada_e_flags():

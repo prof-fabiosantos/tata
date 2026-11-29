@@ -138,7 +138,11 @@ def responder(pergunta: str, contexto: dict | None = None) -> dict:
         for item in (bloco if isinstance(bloco, list) else [bloco]):
             if isinstance(item, dict):
                 for x in item.get("areas_de_destaque", []):
-                    locais.append({"rotulo": f"Ver no mapa: {x['municipio']}", "hexagono": x["area"], "janela": janela})
+                    if any(l["hexagono"] == x["area"] for l in locais):
+                        continue
+                    # focos e faixa no rótulo: várias áreas do mesmo município ficam distinguíveis
+                    locais.append({"rotulo": f"Ver no mapa: {x['municipio']} · {x['focos']} focos · {x['faixa_de_atencao'].lower()}",
+                                   "hexagono": x["area"], "janela": janela})
     trilha.append({"etapa": "Código consulta os dados", "ferramenta": ferramenta, "janela": janela,
                    "municipios_citados": [m["nome"] for m in muns], "uf": uf, "coordenadas": coords, "area_do_mapa": hexsel})
 
