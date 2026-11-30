@@ -60,3 +60,36 @@ def test_variavel_obrigatoria_ausente_e_erro(tmp_path):
         b.createVariable("latitude", "f8", ("fires",))[:] = [-3.0]
     with pytest.raises(frp_s3.ErroFRP):
         frp_s3.ler(copia, "Sentinel-3B")
+
+
+NR = FIXTURES / "frp_nr_s3b_mwir_standard_amostra.nc"
+
+
+def test_formato_nr_mwir_standard():
+    """NR (EUMETSAT, baseline 003): FRP_MWIR1km_standard.nc, com confiança por classe e solar_zenith."""
+    focos = frp_s3.ler(NR, "Sentinel-3B", BBOX)
+    assert len(focos) == 8
+    assert all(tuple(f) == CAMPOS and f["fonte"] == "sentinel3" for f in focos)
+    assert [f["confianca"] for f in focos].count("alta") == 4
+    assert {f["confianca"] for f in focos} == {"baixa", "nominal", "alta"}
+    assert all(f["dia_noite"] == "dia" for f in focos)  # passagem das 13h45 UTC, zênite solar ~26–31°
+    assert all(f["datahora_utc"].startswith("2026-11-30T13:4") for f in focos)
+    assert max(f["frp_mw"] for f in focos) == 71.39
+
+
+def test_formato_nr_painel_solar_descartado(tmp_path):
+    copia = tmp_path / "nr.nc"
+    shutil.copy(NR, copia)
+    with netCDF4.Dataset(copia, "a") as d:
+        c = d.variables["classification"][:]
+        c[0] = 32  # painel solar
+        d.variables["classification"][:] = c
+    assert len(frp_s3.ler(copia, "Sentinel-3B", BBOX)) == 7
+
+
+def test_formato_desconhecido_e_erro(tmp_path):
+    copia = tmp_path / "x.nc"
+    with netCDF4.Dataset(copia, "w") as b:
+        b.createDimension("outra", 1)
+    with pytest.raises(frp_s3.ErroFRP):
+        frp_s3.ler(copia, "Sentinel-3B")

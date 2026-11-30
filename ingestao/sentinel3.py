@@ -34,7 +34,7 @@ def coletar(bbox, inicio: dt.datetime, fim: dt.datetime, aceitas, usuario, senha
     focos, renovadas, sats = [], set(), set()
     for p in escolhidos:
         n = p["_nome"]
-        arq = cache / f"{p['Name'][:-5]}_FRP_in.nc"
+        arq = cache / f"{p['Name'][:-5]}_frp.nc"
         try:
             if not arq.exists():
                 cdse.baixar_frp(p, token, arq)
