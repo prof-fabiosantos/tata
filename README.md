@@ -50,8 +50,11 @@ Por ser CC BY-SA, o que o Tatá publica derivado do DETER (pontos e marcações 
 - Cada passagem existe em duas versões: **NR** (quase em tempo real, ~1,5 h depois, ~2 MB) e **NT** (definitiva, ~33 h depois, ~70 MB). O Tatá aceita as duas e fica com a NT quando ela sai.
 - O fluxo NR ficou parado no CDSE de 27/11 às 21h57 UTC em diante. Nesses períodos, o Sentinel-3 chega com ~1,5 dia de atraso e o VIIRS segura a atualização.
 - O token do cliente OAuth do Sentinel Hub (o mesmo do Pytu e do Akub) recebe **401** no download OData. Por isso o Tatá usa usuário e senha da conta (`CDSE_USERNAME`/`CDSE_PASSWORD`, `client_id=cdse-public`).
-- Só o `FRP_in.nc` é baixado, pela API de nós do OData (0,5–0,9 MB por trecho).
-- Variáveis usadas, conferidas em arquivos reais: `latitude`, `longitude`, `time` (µs desde 2000-01-01 UTC), `FRP_MWIR` (MW), `Day_night`, `classification`. Não há variável de confiança nem FRP SWIR nesses arquivos. Pontos classificados como queima de gás, vulcão ou indústria são descartados.
+- Só o arquivo de medição é baixado, pela API de nós do OData (0,5–1 MB por trecho). Ele muda com a versão do produto, conferida em arquivos reais:
+  - **NT** (baseline 005, ESA): `FRP_in.nc`, com `latitude`, `longitude`, `time` (µs desde 2000-01-01 UTC), `FRP_MWIR` (MW), `Day_night` e `classification`. Não tem variável de confiança.
+  - **NR** (baseline 003, EUMETSAT): `FRP_MWIR1km_standard.nc`, o "FRP de referência", com as mesmas variáveis de posição, tempo e FRP, mais `confidence_class_MWIR` (baixa, nominal, alta) e `solar_zenith` (dia se < 85°, a mesma regra do NT). O produto traz ainda arquivos alternativos (MWIR alternativo, SWIR 500 m, combinado), não usados.
+- Pontos classificados como queima de gás, vulcão, indústria ou painel solar são descartados.
+- Alguns produtos NT do S3B (25 e 26/11/2026) vêm com o arquivo numa pasta interna anômala que a API de nós não serve; nesses casos o produto inteiro (~70 MB) é baixado e o arquivo é extraído. Trechos curtos de fim de órbita às vezes não têm arquivo nenhum e ficam como falha parcial.
 
 ---
 

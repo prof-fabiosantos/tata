@@ -23,6 +23,11 @@ CATALOGO = "https://catalogue.dataspace.copernicus.eu/odata/v1/Products"
 DOWNLOAD = "https://download.dataspace.copernicus.eu/odata/v1/Products"
 TOKEN_URL = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
 ARQUIVO = "FRP_in.nc"
+# O arquivo de medição muda com a versão do produto (conferido em arquivos reais em 29 e 30/11/2026):
+#   NT, baseline 005 (ESA): FRP_in.nc
+#   NR, baseline 003 (EUMETSAT, IPF 04.05): FRP_MWIR1km_standard.nc, o "FRP de referência"; o mesmo
+#   produto traz ainda FRP_MWIR1km_alternative, FRP_SWIR500m e um arquivo combinado, não usados.
+ARQUIVOS = ("FRP_in.nc", "FRP_MWIR1km_standard.nc")
 PRIORIDADE = {"NT": 2, "ST": 1, "NR": 0}  # NT definitivo > ST > NR
 
 # S3B_SL_2_FRP____20261127T150653_20261127T150953_20261127T164453_0179_127_196______MAR_O_NR_003.SEN3
@@ -119,36 +124,39 @@ def _url_nos(produto: dict, caminho: list[str]) -> str:
     return f"{DOWNLOAD}({produto['Id']})" + "".join(f"/Nodes({c})" for c in caminho)
 
 
-def extrair_do_zip(zip_path, destino, nome=ARQUIVO) -> int:
-    """Copia de dentro do zip o primeiro arquivo chamado `nome`, em qualquer pasta."""
+def extrair_do_zip(zip_path, destino, nomes=ARQUIVOS) -> int:
+    """Copia de dentro do zip o primeiro arquivo com um dos `nomes` (na ordem dada), em qualquer pasta."""
     import shutil
     import zipfile
     with zipfile.ZipFile(zip_path) as z:
-        membro = next((m for m in z.namelist() if m.rsplit("/", 1)[-1] == nome), None)
+        por_nome = {m.rsplit("/", 1)[-1]: m for m in z.namelist()}
+        membro = next((por_nome[n] for n in nomes if n in por_nome), None)
         if membro is None:
-            raise RuntimeError(f"{nome} não encontrado no produto")
+            raise RuntimeError(f"nenhum de {list(nomes)} no produto")
         with z.open(membro) as origem, open(destino, "wb") as saida:
             shutil.copyfileobj(origem, saida)
     return Path(destino).stat().st_size
 
 
 def baixar_frp(produto: dict, token: Token, destino, sessao=None) -> int:
-    """Baixa só o FRP_in.nc do produto para `destino`. Devolve o número de bytes.
-    Alguns produtos NT do S3B (observado em 25 e 26/11/2026) trazem o arquivo em
-    <produto>.SEN3/data/WORK/PUG_S3B_SL_2_FRP-03.51/<número>/, e a API de nós responde 404 nesse
-    caminho. Nesses casos, baixa o zip do produto (~70 MB), extrai o FRP_in.nc e apaga o zip."""
+    """Baixa só o arquivo de medição do FRP (ver ARQUIVOS) para `destino`. Devolve o número de bytes.
+    Tenta cada nome pela API de nós do OData. Se nenhum estiver no caminho padrão (produtos NT do S3B
+    de 25 e 26/11/2026 trazem o arquivo em data/WORK/PUG_S3B_SL_2_FRP-03.51/<número>/, e a API
+    responde 404 ali), baixa o zip do produto (~70 MB), extrai o arquivo e apaga o zip."""
     sessao = sessao or requests.Session()
     pasta = produto["Name"]
-    try:
-        return _baixar(_url_nos(produto, [pasta, ARQUIVO]) + "/$value", pasta, token, destino, sessao)
-    except ArquivoAusente:
-        log(f"  {pasta[:47]}…: {ARQUIVO} fora do caminho padrão; baixando o produto inteiro")
-        zip_path = Path(str(destino) + ".zip")
+    for nome in ARQUIVOS:
         try:
-            _baixar(f"{DOWNLOAD}({produto['Id']})/$value", pasta, token, zip_path, sessao)
-            return extrair_do_zip(zip_path, destino)
-        finally:
-            zip_path.unlink(missing_ok=True)
+            return _baixar(_url_nos(produto, [pasta, nome]) + "/$value", pasta, token, destino, sessao)
+        except ArquivoAusente:
+            continue
+    log(f"  {pasta[:47]}…: arquivo de FRP fora do caminho padrão; baixando o produto inteiro")
+    zip_path = Path(str(destino) + ".zip")
+    try:
+        _baixar(f"{DOWNLOAD}({produto['Id']})/$value", pasta, token, zip_path, sessao)
+        return extrair_do_zip(zip_path, destino)
+    finally:
+        zip_path.unlink(missing_ok=True)
 
 
 class ArquivoAusente(RuntimeError):
@@ -171,7 +179,7 @@ def _baixar(url: str, pasta: str, token: Token, destino, sessao) -> int:
                     n += len(bloco)
             return n
         if r.status_code == 404:
-            raise ArquivoAusente(f"{ARQUIVO} ausente no caminho padrão")
+            raise ArquivoAusente("arquivo ausente no caminho padrão")
         if r.status_code in (429, 500, 502, 503, 504) and tentativa < 2:
             espera = int(r.headers.get("Retry-After", 10 * (tentativa + 1)))
             log(f"  download {pasta[:31]}…: HTTP {r.status_code}, nova tentativa em {espera} s")

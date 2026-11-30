@@ -28,5 +28,8 @@ Focos de calor na Amazônia Legal (Sentinel-3 FRP + VIIRS) com contexto (TI, UC,
 
 - Vercel Blob, store público `tata-dados` (id `store_ZJCETJKpFvQ6XlCW`, gru1): `https://zjcetjkpfvq6xlcw.public.blob.vercel-storage.com/`. O endereço está em `config/tata.json` e `public/config.js`.
 - CDSE: o download OData exige o token Keycloak com `cdse-public` + usuário/senha. O cliente do Sentinel Hub dá 401. O fluxo NR do FRP pode parar por dias; o NT chega ~33 h depois e substitui o NR do mesmo trecho.
+- NR e NT têm formatos diferentes: NT = `FRP_in.nc` (dimensão `fires`); NR = `FRP_MWIR1km_standard.nc` (dimensão `fires_MWIR1km_standard`, com confiança). O parser reconhece pela dimensão. Antes de 30/11/2026 o código só conhecia o NT, porque o NR estava parado.
+- Vercel Blob: o token do store já foi invalidado uma vez (entre 29/11 19h39 e 30/11 03h22 UTC), e a ingestão falhou com "Token mismatch". Correção: copiar o token atual do store para o `.env` e para o secret do GitHub.
+- GitHub Actions: as execuções agendadas atrasaram horas ou foram puladas nos primeiros dias. Confira a aba Actions.
 - FIRMS: `dias` vai de 1 a 5; sem data cobre hoje e os anteriores, com data cobre de data em diante. O S-NPP vinha com 0 focos em 29/11/2026.
 - FUNAI: GetFeature dá 403 para clientes automatizados. O arquivo de TIs é baixado à mão.

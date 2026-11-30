@@ -43,3 +43,17 @@ def test_extrair_frp_de_pasta_aninhada(tmp_path):
         f.writestr(NT + "/data/WORK/PUG_S3B_SL_2_FRP-03.51/100064647/FRP_in.nc", b"conteudo")
     assert extrair_do_zip(z, tmp_path / "frp.nc") == 8
     assert (tmp_path / "frp.nc").read_bytes() == b"conteudo"
+
+
+def test_extrair_do_zip_formato_nr(tmp_path):
+    """NR (baseline 003) não tem FRP_in.nc: o arquivo de medição é FRP_MWIR1km_standard.nc."""
+    import zipfile
+
+    from ingestao.cdse import extrair_do_zip
+    z = tmp_path / "nr.zip"
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr(NR + "/FRP_MWIR1km_alternative.nc", b"alternativo")
+        f.writestr(NR + "/FRP_MWIR1km_standard.nc", b"padrao")
+        f.writestr(NR + "/FRP_SWIR500m.nc", b"swir")
+    extrair_do_zip(z, tmp_path / "frp.nc")
+    assert (tmp_path / "frp.nc").read_bytes() == b"padrao"
